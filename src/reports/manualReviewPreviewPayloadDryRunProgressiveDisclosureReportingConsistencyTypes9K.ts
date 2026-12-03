@@ -31,8 +31,7 @@ export interface ManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingC
   readonly blockerCopies: number;
   readonly refusalCopies: number;
   readonly compatibleCase: number;
-  readonly boundary: number;
-  readonly technicalRefsCollapsed: true;
+  readonly technicalRefsCollapsed: boolean;
 }
 
 export interface ManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyAudit9K {
@@ -48,12 +47,10 @@ export interface ManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingC
   readonly groupViewBlockerCopyCoverageSum: number;
   readonly groupViewRefusalCopyCoverageSum: number;
   readonly groupViewCompatibleCaseCoverageSum: number;
-  readonly groupViewBoundaryCoverageSum: number;
   readonly expectedErrorCopyFamilyCount: 19;
   readonly expectedBlockerCopyCount: 12;
   readonly expectedRefusalCopyCount: 8;
   readonly expectedCompatibleCaseCount: 1;
-  readonly expectedBoundaryCoverageCount: 14;
   readonly groupViewTotalsMatchGlobalCounts: boolean;
   readonly actionsRefuseesRefusalCopies: number;
   readonly compatibleCaseRowCount: number;

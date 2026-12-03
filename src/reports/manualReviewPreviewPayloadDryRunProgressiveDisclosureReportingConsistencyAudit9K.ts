@@ -3,60 +3,21 @@ import type {
   ManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyGroupView9K,
 } from "./manualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyTypes9K";
 import { uniqueWarningCodes9K } from "./manualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyWarnings9K";
+import type { ManualReviewPreviewPayloadDryRunErrorCopyProgressiveDisclosure9JGroupView } from "./manualReviewPreviewPayloadDryRunErrorCopyProgressiveDisclosureTypes9J";
 
-export function buildCorrectedManualReviewPreviewPayloadDryRunProgressiveDisclosureGroupViews9K(): readonly ManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyGroupView9K[] {
-  return [
-    {
-      group: "Structure du payload",
-      totalCopies: 6,
-      errorCopies: 6,
-      blockerCopies: 4,
-      refusalCopies: 0,
-      compatibleCase: 0,
-      boundary: 4,
-      technicalRefsCollapsed: true,
-    },
-    {
-      group: "Valeurs d'observation",
-      totalCopies: 4,
-      errorCopies: 4,
-      blockerCopies: 3,
-      refusalCopies: 0,
-      compatibleCase: 0,
-      boundary: 3,
-      technicalRefsCollapsed: true,
-    },
-    {
-      group: "Frontieres interdites",
-      totalCopies: 5,
-      errorCopies: 5,
-      blockerCopies: 5,
-      refusalCopies: 0,
-      compatibleCase: 0,
-      boundary: 7,
-      technicalRefsCollapsed: true,
-    },
-    {
-      group: "Actions refusees",
-      totalCopies: 3,
-      errorCopies: 3,
-      blockerCopies: 0,
-      refusalCopies: 8,
-      compatibleCase: 0,
-      boundary: 0,
-      technicalRefsCollapsed: true,
-    },
-    {
-      group: "Forme compatible - non acceptee",
-      totalCopies: 1,
-      errorCopies: 1,
-      blockerCopies: 0,
-      refusalCopies: 0,
-      compatibleCase: 1,
-      boundary: 0,
-      technicalRefsCollapsed: true,
-    },
-  ];
+export function buildCorrectedManualReviewPreviewPayloadDryRunProgressiveDisclosureGroupViews9K(
+  groups: readonly ManualReviewPreviewPayloadDryRunErrorCopyProgressiveDisclosure9JGroupView[],
+  technicalRefsCollapsed: boolean,
+): readonly ManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyGroupView9K[] {
+  return groups.map((group) => ({
+    group: group.label,
+    totalCopies: group.copyCount,
+    errorCopies: group.errorCopyCount,
+    blockerCopies: group.blockerCopyCount,
+    refusalCopies: group.refusalCopyCount,
+    compatibleCase: group.compatibleCaseCount,
+    technicalRefsCollapsed,
+  }));
 }
 
 export function auditManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistency9K(input: {
@@ -69,17 +30,17 @@ export function auditManualReviewPreviewPayloadDryRunProgressiveDisclosureReport
   const groupViewBlockerCopyCoverageSum = input.correctedGroupViews.reduce((sum, groupView) => sum + groupView.blockerCopies, 0);
   const groupViewRefusalCopyCoverageSum = input.correctedGroupViews.reduce((sum, groupView) => sum + groupView.refusalCopies, 0);
   const groupViewCompatibleCaseCoverageSum = input.correctedGroupViews.reduce((sum, groupView) => sum + groupView.compatibleCase, 0);
-  const groupViewBoundaryCoverageSum = input.correctedGroupViews.reduce((sum, groupView) => sum + groupView.boundary, 0);
   const zeroCountGroupRowsAfter9K = input.correctedGroupViews.filter(
     (groupView) =>
       groupView.totalCopies === 0 &&
       groupView.errorCopies === 0 &&
       groupView.blockerCopies === 0 &&
       groupView.refusalCopies === 0 &&
-      groupView.compatibleCase === 0 &&
-      groupView.boundary === 0,
+      groupView.compatibleCase === 0,
   ).length;
-  const misleadingGroupViewRowsAfter9K = input.correctedGroupViews.filter((groupView) => groupView.totalCopies === 0).length;
+  const misleadingGroupViewRowsAfter9K = input.correctedGroupViews.filter(
+    (row) => row.totalCopies !== row.errorCopies + row.blockerCopies + row.refusalCopies + row.compatibleCase,
+  ).length;
   const actionsRefuseesRefusalCopies =
     input.correctedGroupViews.find((groupView) => groupView.group === "Actions refusees")?.refusalCopies ?? 0;
   const compatibleCaseRowCount =
@@ -87,16 +48,15 @@ export function auditManualReviewPreviewPayloadDryRunProgressiveDisclosureReport
   const technicalReferencesCollapsedAllGroups = input.correctedGroupViews.every((groupView) => groupView.technicalRefsCollapsed);
   const groupViewTotalsMatchGlobalCounts =
     input.correctedGroupViews.length === 5 &&
-    groupViewTotalCopiesSum === 19 &&
+    groupViewTotalCopiesSum === 40 &&
     groupViewErrorCopyCoverageSum === 19 &&
     groupViewBlockerCopyCoverageSum === 12 &&
     groupViewRefusalCopyCoverageSum === 8 &&
     groupViewCompatibleCaseCoverageSum === 1 &&
-    groupViewBoundaryCoverageSum === 14 &&
     actionsRefuseesRefusalCopies === 8 &&
     compatibleCaseRowCount === 1 &&
     zeroCountGroupRowsAfter9K === 0;
-  const groupViewsCorrected = groupViewTotalsMatchGlobalCounts && input.misleadingGroupViewRowsBefore9K > 0;
+  const groupViewsCorrected = groupViewTotalsMatchGlobalCounts && misleadingGroupViewRowsAfter9K === 0;
 
   return {
     groupViewCount: input.correctedGroupViews.length,
@@ -111,12 +71,10 @@ export function auditManualReviewPreviewPayloadDryRunProgressiveDisclosureReport
     groupViewBlockerCopyCoverageSum,
     groupViewRefusalCopyCoverageSum,
     groupViewCompatibleCaseCoverageSum,
-    groupViewBoundaryCoverageSum,
     expectedErrorCopyFamilyCount: 19,
     expectedBlockerCopyCount: 12,
     expectedRefusalCopyCount: 8,
     expectedCompatibleCaseCount: 1,
-    expectedBoundaryCoverageCount: 14,
     groupViewTotalsMatchGlobalCounts,
     actionsRefuseesRefusalCopies,
     compatibleCaseRowCount,

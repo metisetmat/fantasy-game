@@ -1,7 +1,7 @@
 ChatGPT Review Share Pack Manifest
 ==================================
 
-Generated timestamp: 2026-09-08T20:08:12.110Z
+Generated timestamp: 2026-12-03T13:10:46.163Z
 Task/sprint name: Sprint 9K - Progressive Disclosure Reporting Consistency Repair Before Empty States
 Final file count: 20
 
@@ -1309,26 +1309,12 @@ Test/build commands run:
 - npm run reports:share
 
 Git status summary:
- M reports/validation.share-pack.md
- M src/reports/generateCoachHtmlReport.ts
- M src/reports/manualReviewPreviewPayloadDryRunCoachFacingErrorCopy9E.test.ts
- M src/reports/manualReviewPreviewPayloadDryRunCoachFacingErrorCopyExportBudgetCompaction9F.test.ts
+ M src/contracts/runCiContractTests.ts
+ M src/reports/buildManualReviewPreviewPayloadDryRunErrorCopyProgressiveDisclosureWithoutPreviewActivation9J.ts
+ M src/reports/buildManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyRepair9K.ts
  M src/reports/manualReviewPreviewPayloadDryRunErrorCopyProgressiveDisclosureWithoutPreviewActivation9J.test.ts
- M src/reports/manualReviewPreviewPayloadDryRunErrorCopyUxGroupingWithoutPreviewActivation9H.test.ts
- M src/reports/manualReviewPreviewPayloadDryRunExportBudgetCushionBeforeProgressiveDisclosure9I.test.ts
- M src/reports/manualReviewPreviewPayloadDryRunExportKeyMessagesWarningConsistencyRepair9G.test.ts
+ M src/reports/manualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyAudit9K.ts
+ M src/reports/manualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyRepair9K.test.ts
+ M src/reports/manualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyTypes9K.ts
+ M src/reports/renderManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyProduct9K.ts
  M src/reports/validation/sharePackValidator.ts
-?? src/reports/buildManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyRepair9K.ts
-?? src/reports/manualReviewPreviewPayloadDryRunProgressiveDisclosurePreservationAudit9K.ts
-?? src/reports/manualReviewPreviewPayloadDryRunProgressiveDisclosureReportingBudgetAudit9K.ts
-?? src/reports/manualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyAudit9K.ts
-?? src/reports/manualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyGuard9K.ts
-?? src/reports/manualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyRepair9K.test.ts
-?? src/reports/manualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyTypes9K.ts
-?? src/reports/manualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyWarnings9K.ts
-?? src/reports/manualReviewPreviewPayloadDryRunProgressiveDisclosureReportingMetadataAudit9K.ts
-?? src/reports/manualReviewPreviewPayloadDryRunProgressiveDisclosureReportingNoRuntimeAudit9K.ts
-?? src/reports/manualReviewPreviewPayloadDryRunProgressiveDisclosureReportingSourceOfTruthAudit9K.ts
-?? src/reports/manualReviewPreviewPayloadDryRunProgressiveDisclosureWordingPublicationAudit9K.ts
-?? src/reports/renderManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyExport9K.ts
-?? src/reports/renderManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyProduct9K.ts

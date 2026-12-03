@@ -12,7 +12,7 @@ Model status: PASS
 - PASS: wording thresholds correct - 90/95/pass_strong
 - PASS: Group Views corrected - true
 - PASS: Group Views zero rows removed - 0/0
-- PASS: Group Views totals match global counts - 19/12/8/1/14
+- PASS: Group Views totals match global counts - 40 total: 19/12/8/1
 - PASS: Actions refusees shows 8 refusals - 8
 - PASS: compatible case remains 1 and non accepted - 1/true
 - PASS: 9H counts preserved - 19/12/8/1

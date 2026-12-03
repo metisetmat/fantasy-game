@@ -54,8 +54,8 @@ function countMisleadingBaselineRows(
 ): number {
   return baseline9J.groupViews.filter(
     (groupView) =>
-      groupView.copyCount > 0 &&
-      groupView.errorCopyCount + groupView.blockerCopyCount + groupView.refusalCopyCount + groupView.compatibleCaseCount === 0,
+      groupView.copyCount !==
+      groupView.errorCopyCount + groupView.blockerCopyCount + groupView.refusalCopyCount + groupView.compatibleCaseCount,
   ).length;
 }
 
@@ -95,7 +95,15 @@ export function buildManualReviewPreviewPayloadDryRunProgressiveDisclosureReport
     : currentManualReviewPreviewPayloadDryRunErrorCopyProgressiveDisclosureWithoutPreviewActivation9JModel();
   if (baseline9J == null) throw new Error("9K requires the 9J progressive-disclosure baseline");
   if (baseline9J.status !== "PASS") throw new Error("9K requires a PASS 9J progressive-disclosure baseline");
-  const correctedGroupViews = buildCorrectedManualReviewPreviewPayloadDryRunProgressiveDisclosureGroupViews9K();
+  const correctedGroupViews = buildCorrectedManualReviewPreviewPayloadDryRunProgressiveDisclosureGroupViews9K(
+    baseline9J.groupViews,
+    baseline9J.technicalReferenceLevelCollapsed,
+  );
+  const reportingAudit = auditManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistency9K({
+    correctedGroupViews,
+    misleadingGroupViewRowsBefore9K: countMisleadingBaselineRows(baseline9J),
+    zeroCountGroupRowsBefore9K: countZeroBaselineRows(baseline9J),
+  });
   const productHtmlBefore9K = input.productHtmlBefore9K ?? baseline9J.productHtmlAfter9J;
   const exportHtmlBefore9K = input.exportHtmlBefore9K ?? baseline9J.exportHtmlAfter9J;
   const exportReportingConsistencySectionHtml = renderManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyExport9K({
@@ -122,8 +130,8 @@ export function buildManualReviewPreviewPayloadDryRunProgressiveDisclosureReport
     wordingThresholdStatus: baseline9J.wordingThresholdStatus,
     exportReadTimeSecondsBefore9K: budgetAudit.exportReadTimeSecondsBefore9K,
     exportReadTimeSecondsAfter9K: budgetAudit.exportReadTimeSecondsAfter9K,
-    misleadingGroupViewRowsBefore9K: countMisleadingBaselineRows(baseline9J),
-    misleadingGroupViewRowsAfter9K: 0,
+    misleadingGroupViewRowsBefore9K: reportingAudit.misleadingGroupViewRowsBefore9K,
+    misleadingGroupViewRowsAfter9K: reportingAudit.misleadingGroupViewRowsAfter9K,
   };
   const productHtmlAfter9K = insertManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyProduct9K(
     productHtmlBefore9K,
@@ -131,11 +139,6 @@ export function buildManualReviewPreviewPayloadDryRunProgressiveDisclosureReport
   );
   const productReportingConsistencySectionHtml =
     renderManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyProduct9K(productRenderingInput);
-  const reportingAudit = auditManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistency9K({
-    correctedGroupViews,
-    misleadingGroupViewRowsBefore9K: countMisleadingBaselineRows(baseline9J),
-    zeroCountGroupRowsBefore9K: countZeroBaselineRows(baseline9J),
-  });
   const wordingAudit = auditManualReviewPreviewPayloadDryRunProgressiveDisclosureWordingPublication9K({
     productHtml: productHtmlAfter9K,
     exportHtml: exportHtmlAfter9K,
@@ -253,7 +256,7 @@ export function renderManualReviewPreviewPayloadDryRunProgressiveDisclosureRepor
     "",
     "## Corrected Group Views",
     ...table([
-      ["Group", "Total copies", "Error copies", "Blocker copies", "Refusal copies", "Compatible case", "Boundary", "Technical refs collapsed"],
+      ["Group", "Total copies", "Error copies", "Blocker copies", "Refusal copies", "Compatible case", "Technical refs collapsed"],
       ...model.correctedGroupViews.map((groupView) => [
         groupView.group,
         String(groupView.totalCopies),
@@ -261,7 +264,6 @@ export function renderManualReviewPreviewPayloadDryRunProgressiveDisclosureRepor
         String(groupView.blockerCopies),
         String(groupView.refusalCopies),
         String(groupView.compatibleCase),
-        String(groupView.boundary),
         bool(groupView.technicalRefsCollapsed),
       ]),
     ]),
@@ -271,7 +273,7 @@ export function renderManualReviewPreviewPayloadDryRunProgressiveDisclosureRepor
       ["Metric", "Before 9K", "After 9K"],
       ["misleading Group Views rows", String(model.misleadingGroupViewRowsBefore9K), String(model.misleadingGroupViewRowsAfter9K)],
       ["zero-count Group Views rows", String(model.zeroCountGroupRowsBefore9K), String(model.zeroCountGroupRowsAfter9K)],
-      ["group total copies", "misleading", String(model.groupViewTotalCopiesSum)],
+      ["group total copies", String(model.baseline9J.groupViews.reduce((sum, group) => sum + group.copyCount, 0)), String(model.groupViewTotalCopiesSum)],
       ["ungrouped/duplicated", "0/0", `${model.ungroupedCopyCountAfter9K}/${model.duplicatedCopyCountAfter9K}`],
     ]),
     "",
@@ -339,7 +341,7 @@ export function renderManualReviewPreviewPayloadDryRunProgressiveDisclosureRepor
     checkLine("wording thresholds correct", model.wordingPassThreshold === 90 && model.wordingPassStrongThreshold === 95 && model.wordingThresholdStatusCorrect, `${model.wordingPassThreshold}/${model.wordingPassStrongThreshold}/${model.wordingThresholdStatus}`),
     checkLine("Group Views corrected", model.groupViewsCorrected, bool(model.groupViewsCorrected)),
     checkLine("Group Views zero rows removed", model.zeroCountGroupRowsAfter9K === 0 && model.misleadingGroupViewRowsAfter9K === 0, `${model.zeroCountGroupRowsAfter9K}/${model.misleadingGroupViewRowsAfter9K}`),
-    checkLine("Group Views totals match global counts", model.groupViewTotalsMatchGlobalCounts, `${model.groupViewTotalCopiesSum}/${model.groupViewBlockerCopyCoverageSum}/${model.groupViewRefusalCopyCoverageSum}/${model.groupViewCompatibleCaseCoverageSum}/${model.groupViewBoundaryCoverageSum}`),
+    checkLine("Group Views totals match global counts", model.groupViewTotalsMatchGlobalCounts, `${model.groupViewTotalCopiesSum} total: ${model.groupViewErrorCopyCoverageSum}/${model.groupViewBlockerCopyCoverageSum}/${model.groupViewRefusalCopyCoverageSum}/${model.groupViewCompatibleCaseCoverageSum}`),
     checkLine("Actions refusees shows 8 refusals", model.actionsRefuseesRefusalCopies === 8, String(model.actionsRefuseesRefusalCopies)),
     checkLine("compatible case remains 1 and non accepted", model.compatibleCaseRowCount === 1 && model.compatibleCaseStillNotAccepted, `${model.compatibleCaseRowCount}/${bool(model.compatibleCaseStillNotAccepted)}`),
     checkLine("9H counts preserved", model.groupCountsPreservedFrom9H, `${model.groupedErrorCopyCountFrom9H}/${model.groupedBlockerCopyCountFrom9H}/${model.groupedRefusalCopyCountFrom9H}/${model.groupedCompatibleCaseCountFrom9H}`),

@@ -18,18 +18,21 @@ test("Sprint 9K publishes wording score and repairs Group Views reporting", () =
   assert.equal(model.disclosureLevelCount, 3);
   assert.equal(model.disclosureGroupCount, 5);
   assert.equal(model.groupViewCount, 5);
-  assert.ok(model.misleadingGroupViewRowsBefore9K > 0);
-  assert.ok(model.zeroCountGroupRowsBefore9K > 0);
+  assert.equal(model.misleadingGroupViewRowsBefore9K, 0);
+  assert.equal(model.zeroCountGroupRowsBefore9K, 0);
   assert.equal(model.misleadingGroupViewRowsAfter9K, 0);
   assert.equal(model.zeroCountGroupRowsAfter9K, 0);
   assert.equal(model.groupViewsCorrected, true);
   assert.equal(model.groupViewTotalsMatchGlobalCounts, true);
-  assert.equal(model.groupViewTotalCopiesSum, 19);
+  assert.equal(model.groupViewTotalCopiesSum, 40);
   assert.equal(model.groupViewErrorCopyCoverageSum, 19);
   assert.equal(model.groupViewBlockerCopyCoverageSum, 12);
   assert.equal(model.groupViewRefusalCopyCoverageSum, 8);
   assert.equal(model.groupViewCompatibleCaseCoverageSum, 1);
-  assert.equal(model.groupViewBoundaryCoverageSum, 14);
+  assert.deepEqual(
+    model.correctedGroupViews.map((row) => [row.totalCopies, row.errorCopies, row.blockerCopies, row.refusalCopies, row.compatibleCase]),
+    [[2, 0, 1, 0, 1], [10, 6, 4, 0, 0], [7, 6, 1, 0, 0], [13, 7, 6, 0, 0], [8, 0, 0, 8, 0]],
+  );
   assert.equal(model.actionsRefuseesRefusalCopies, 8);
   assert.equal(model.compatibleCaseRowCount, 1);
   assert.equal(model.ungroupedCopyCountAfter9K, 0);

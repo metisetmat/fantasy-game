@@ -23,20 +23,20 @@ Version: MANUAL_REVIEW_PREVIEW_PAYLOAD_DRY_RUN_PROGRESSIVE_DISCLOSURE_REPORTING_
 | published product/export | true/true |
 
 ## Corrected Group Views
-| Group | Total copies | Error copies | Blocker copies | Refusal copies | Compatible case | Boundary | Technical refs collapsed |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Structure du payload | 6 | 6 | 4 | 0 | 0 | 4 | true |
-| Valeurs d'observation | 4 | 4 | 3 | 0 | 0 | 3 | true |
-| Frontieres interdites | 5 | 5 | 5 | 0 | 0 | 7 | true |
-| Actions refusees | 3 | 3 | 0 | 8 | 0 | 0 | true |
-| Forme compatible - non acceptee | 1 | 1 | 0 | 0 | 1 | 0 | true |
+| Group | Total copies | Error copies | Blocker copies | Refusal copies | Compatible case | Technical refs collapsed |
+| --- | --- | --- | --- | --- | --- | --- |
+| Forme compatible - non acceptee | 2 | 0 | 1 | 0 | 1 | true |
+| Structure du payload | 10 | 6 | 4 | 0 | 0 | true |
+| Valeurs d'observation | 7 | 6 | 1 | 0 | 0 | true |
+| Frontieres interdites | 13 | 7 | 6 | 0 | 0 | true |
+| Actions refusees | 8 | 0 | 0 | 8 | 0 | true |
 
 ## Reporting Consistency Delta
 | Metric | Before 9K | After 9K |
 | --- | --- | --- |
-| misleading Group Views rows | 4 | 0 |
-| zero-count Group Views rows | 4 | 0 |
-| group total copies | misleading | 19 |
+| misleading Group Views rows | 0 | 0 |
+| zero-count Group Views rows | 0 | 0 |
+| group total copies | 40 | 40 |
 | ungrouped/duplicated | 0/0 | 0/0 |
 
 ## Preservation

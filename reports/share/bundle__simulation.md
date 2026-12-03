@@ -163205,6 +163205,12 @@ import {
   buildManualReviewPreviewPayloadDryRunExportBudgetCushionBeforeProgressiveDisclosure9IModel,
 } from "./buildManualReviewPreviewPayloadDryRunExportBudgetCushionBeforeProgressiveDisclosure9I";
 import { buildManualReviewPreviewPayloadDryRunErrorCopyUxGroupingWithoutPreviewActivation9HModel } from "./buildManualReviewPreviewPayloadDryRunErrorCopyUxGroupingWithoutPreviewActivation9H";
+import {
+  BLOCKER_COPIES_9E,
+  COMPATIBLE_CASE_COPY_9E,
+  ERROR_COPIES_9E,
+  REFUSAL_COPIES_9E,
+} from "./manualReviewPreviewPayloadDryRunCoachFacingErrorCopyCatalog9E";
 import { estimateManualReviewExportReadTimeSeconds9F } from "./manualReviewPreviewPayloadDryRunCoachFacingErrorCopyExportBudgetAudit9F";
 import { auditManualReviewPreviewPayloadDryRunErrorCopyProgressiveDisclosure9J } from "./manualReviewPreviewPayloadDryRunErrorCopyProgressiveDisclosureAudit9J";
 import { auditManualReviewPreviewPayloadDryRunErrorCopyProgressiveDisclosureExportBudget9J } from "./manualReviewPreviewPayloadDryRunErrorCopyProgressiveDisclosureExportBudgetAudit9J";
@@ -163358,18 +163364,35 @@ function buildDisclosureLevels(): readonly ManualReviewPreviewPayloadDryRunError
   ];
 }
 
-function matchingCount(copyIds: readonly string[], prefix: string): number {
-  return copyIds.filter((copyId) => copyId.includes(prefix)).length;
+function isDefined<T>(value: T | undefined): value is T {
+  return value !== undefined;
 }
 
 function buildGroupViews(
   baseline9I: ManualReviewPreviewPayloadDryRunExportBudgetCushionBeforeProgressiveDisclosure9IModel,
 ): readonly ManualReviewPreviewPayloadDryRunErrorCopyProgressiveDisclosure9JGroupView[] {
+  const canonicalCopies = [
+    COMPATIBLE_CASE_COPY_9E,
+    ...ERROR_COPIES_9E,
+    ...BLOCKER_COPIES_9E,
+    ...REFUSAL_COPIES_9E,
+  ];
+  const copiesById = new Map(canonicalCopies.map((copy) => [copy.copyId, copy]));
+  const errorCopyIds = new Set(ERROR_COPIES_9E.map((copy) => copy.copyId));
+  const blockerCopyIds = new Set(BLOCKER_COPIES_9E.map((copy) => copy.copyId));
+  const refusalCopyIds = new Set(REFUSAL_COPIES_9E.map((copy) => copy.copyId));
   return baseline9I.baseline9H.groups.map((group) => {
-    const errorCopyCount = matchingCount(group.copyIds, "error");
-    const blockerCopyCount = matchingCount(group.copyIds, "blocker");
-    const refusalCopyCount = matchingCount(group.copyIds, "refusal");
-    const compatibleCaseCount = group.groupId === "compatible_shape_group_9h" ? 1 : 0;
+    const groupCopies = group.copyIds.map((copyId) => copiesById.get(copyId)).filter(isDefined);
+    const errorCopies = groupCopies.filter((copy) => errorCopyIds.has(copy.copyId));
+    const blockerCopies = groupCopies.filter((copy) => blockerCopyIds.has(copy.copyId));
+    const refusalCopies = groupCopies.filter((copy) => refusalCopyIds.has(copy.copyId));
+    const sourceErrorIds = errorCopies.flatMap((copy) => (copy.sourceErrorStateId == null ? [] : [copy.sourceErrorStateId]));
+    const blockerIds = blockerCopies.flatMap((copy) => (copy.sourceBlockerId == null ? [] : [copy.sourceBlockerId]));
+    const refusalIds = refusalCopies.flatMap((copy) => (copy.sourceRefusalStateId == null ? [] : [copy.sourceRefusalStateId]));
+    const errorCopyCount = errorCopies.length;
+    const blockerCopyCount = blockerCopies.length;
+    const refusalCopyCount = refusalCopies.length;
+    const compatibleCaseCount = group.copyIds.includes(COMPATIBLE_CASE_COPY_9E.copyId) ? 1 : 0;
     const copyCount = group.copyCount;
     return {
       groupId: `${group.groupId}_progressive_view_9j`,
@@ -163379,9 +163402,9 @@ function buildGroupViews(
       coachDetailText: group.coachFacingPurpose,
       technicalReferenceIds: {
         copyIds: group.copyIds,
-        sourceErrorIds: group.copyIds.filter((copyId) => copyId.includes("error")),
-        blockerIds: group.copyIds.filter((copyId) => copyId.includes("blocker")),
-        refusalIds: group.copyIds.filter((copyId) => copyId.includes("refusal")),
+        sourceErrorIds,
+        blockerIds,
+        refusalIds,
         boundaryGuardIds: [group.primaryBoundary],
         sourceSprintIds: ["9E", "9H"],
         noRuntimeFlagIds: [
@@ -163834,6 +163857,30 @@ test("Sprint 9J creates read-only progressive disclosure from 9I", () => {
   assert.equal(model.groupedErrorCopyCountFrom9H, 19);
   assert.equal(model.groupedBlockerCopyCountFrom9H, 12);
   assert.equal(model.groupedRefusalCopyCountFrom9H, 8);
+  assert.equal(
+    model.groupViews.reduce((total, group) => total + group.errorCopyCount, 0),
+    19,
+  );
+  assert.equal(
+    model.groupViews.reduce((total, group) => total + group.blockerCopyCount, 0),
+    12,
+  );
+  assert.equal(
+    model.groupViews.reduce((total, group) => total + group.refusalCopyCount, 0),
+    8,
+  );
+  const compatibleGroup = model.groupViews.find((group) => group.source9HGroupId === "compatible_shape_group_9h");
+  assert.equal(compatibleGroup?.compatibleCaseCount, 1);
+  assert.equal(compatibleGroup?.blockerCopyCount, 1);
+  assert.equal(
+    model.groupViews.filter(
+      (group) =>
+        group.source9HGroupId !== "compatible_shape_group_9h" &&
+        group.copyCount > 0 &&
+        group.errorCopyCount + group.blockerCopyCount + group.refusalCopyCount === 0,
+    ).length,
+    0,
+  );
   assert.equal(model.groupedCompatibleCaseCountFrom9H, 1);
   assert.equal(model.ungroupedCopyCountFrom9H, 0);
   assert.equal(model.duplicatedCopyCountFrom9H, 0);
@@ -164031,8 +164078,7 @@ export interface ManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingC
   readonly blockerCopies: number;
   readonly refusalCopies: number;
   readonly compatibleCase: number;
-  readonly boundary: number;
-  readonly technicalRefsCollapsed: true;
+  readonly technicalRefsCollapsed: boolean;
 }
 
 export interface ManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyAudit9K {
@@ -164048,12 +164094,10 @@ export interface ManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingC
   readonly groupViewBlockerCopyCoverageSum: number;
   readonly groupViewRefusalCopyCoverageSum: number;
   readonly groupViewCompatibleCaseCoverageSum: number;
-  readonly groupViewBoundaryCoverageSum: number;
   readonly expectedErrorCopyFamilyCount: 19;
   readonly expectedBlockerCopyCount: 12;
   readonly expectedRefusalCopyCount: 8;
   readonly expectedCompatibleCaseCount: 1;
-  readonly expectedBoundaryCoverageCount: 14;
   readonly groupViewTotalsMatchGlobalCounts: boolean;
   readonly actionsRefuseesRefusalCopies: number;
   readonly compatibleCaseRowCount: number;
@@ -164221,60 +164265,21 @@ import type {
   ManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyGroupView9K,
 } from "./manualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyTypes9K";
 import { uniqueWarningCodes9K } from "./manualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyWarnings9K";
+import type { ManualReviewPreviewPayloadDryRunErrorCopyProgressiveDisclosure9JGroupView } from "./manualReviewPreviewPayloadDryRunErrorCopyProgressiveDisclosureTypes9J";
 
-export function buildCorrectedManualReviewPreviewPayloadDryRunProgressiveDisclosureGroupViews9K(): readonly ManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyGroupView9K[] {
-  return [
-    {
-      group: "Structure du payload",
-      totalCopies: 6,
-      errorCopies: 6,
-      blockerCopies: 4,
-      refusalCopies: 0,
-      compatibleCase: 0,
-      boundary: 4,
-      technicalRefsCollapsed: true,
-    },
-    {
-      group: "Valeurs d'observation",
-      totalCopies: 4,
-      errorCopies: 4,
-      blockerCopies: 3,
-      refusalCopies: 0,
-      compatibleCase: 0,
-      boundary: 3,
-      technicalRefsCollapsed: true,
-    },
-    {
-      group: "Frontieres interdites",
-      totalCopies: 5,
-      errorCopies: 5,
-      blockerCopies: 5,
-      refusalCopies: 0,
-      compatibleCase: 0,
-      boundary: 7,
-      technicalRefsCollapsed: true,
-    },
-    {
-      group: "Actions refusees",
-      totalCopies: 3,
-      errorCopies: 3,
-      blockerCopies: 0,
-      refusalCopies: 8,
-      compatibleCase: 0,
-      boundary: 0,
-      technicalRefsCollapsed: true,
-    },
-    {
-      group: "Forme compatible - non acceptee",
-      totalCopies: 1,
-      errorCopies: 1,
-      blockerCopies: 0,
-      refusalCopies: 0,
-      compatibleCase: 1,
-      boundary: 0,
-      technicalRefsCollapsed: true,
-    },
-  ];
+export function buildCorrectedManualReviewPreviewPayloadDryRunProgressiveDisclosureGroupViews9K(
+  groups: readonly ManualReviewPreviewPayloadDryRunErrorCopyProgressiveDisclosure9JGroupView[],
+  technicalRefsCollapsed: boolean,
+): readonly ManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyGroupView9K[] {
+  return groups.map((group) => ({
+    group: group.label,
+    totalCopies: group.copyCount,
+    errorCopies: group.errorCopyCount,
+    blockerCopies: group.blockerCopyCount,
+    refusalCopies: group.refusalCopyCount,
+    compatibleCase: group.compatibleCaseCount,
+    technicalRefsCollapsed,
+  }));
 }
 
 export function auditManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistency9K(input: {
@@ -164287,17 +164292,17 @@ export function auditManualReviewPreviewPayloadDryRunProgressiveDisclosureReport
   const groupViewBlockerCopyCoverageSum = input.correctedGroupViews.reduce((sum, groupView) => sum + groupView.blockerCopies, 0);
   const groupViewRefusalCopyCoverageSum = input.correctedGroupViews.reduce((sum, groupView) => sum + groupView.refusalCopies, 0);
   const groupViewCompatibleCaseCoverageSum = input.correctedGroupViews.reduce((sum, groupView) => sum + groupView.compatibleCase, 0);
-  const groupViewBoundaryCoverageSum = input.correctedGroupViews.reduce((sum, groupView) => sum + groupView.boundary, 0);
   const zeroCountGroupRowsAfter9K = input.correctedGroupViews.filter(
     (groupView) =>
       groupView.totalCopies === 0 &&
       groupView.errorCopies === 0 &&
       groupView.blockerCopies === 0 &&
       groupView.refusalCopies === 0 &&
-      groupView.compatibleCase === 0 &&
-      groupView.boundary === 0,
+      groupView.compatibleCase === 0,
   ).length;
-  const misleadingGroupViewRowsAfter9K = input.correctedGroupViews.filter((groupView) => groupView.totalCopies === 0).length;
+  const misleadingGroupViewRowsAfter9K = input.correctedGroupViews.filter(
+    (row) => row.totalCopies !== row.errorCopies + row.blockerCopies + row.refusalCopies + row.compatibleCase,
+  ).length;
   const actionsRefuseesRefusalCopies =
     input.correctedGroupViews.find((groupView) => groupView.group === "Actions refusees")?.refusalCopies ?? 0;
   const compatibleCaseRowCount =
@@ -164305,16 +164310,15 @@ export function auditManualReviewPreviewPayloadDryRunProgressiveDisclosureReport
   const technicalReferencesCollapsedAllGroups = input.correctedGroupViews.every((groupView) => groupView.technicalRefsCollapsed);
   const groupViewTotalsMatchGlobalCounts =
     input.correctedGroupViews.length === 5 &&
-    groupViewTotalCopiesSum === 19 &&
+    groupViewTotalCopiesSum === 40 &&
     groupViewErrorCopyCoverageSum === 19 &&
     groupViewBlockerCopyCoverageSum === 12 &&
     groupViewRefusalCopyCoverageSum === 8 &&
     groupViewCompatibleCaseCoverageSum === 1 &&
-    groupViewBoundaryCoverageSum === 14 &&
     actionsRefuseesRefusalCopies === 8 &&
     compatibleCaseRowCount === 1 &&
     zeroCountGroupRowsAfter9K === 0;
-  const groupViewsCorrected = groupViewTotalsMatchGlobalCounts && input.misleadingGroupViewRowsBefore9K > 0;
+  const groupViewsCorrected = groupViewTotalsMatchGlobalCounts && misleadingGroupViewRowsAfter9K === 0;
 
   return {
     groupViewCount: input.correctedGroupViews.length,
@@ -164329,12 +164333,10 @@ export function auditManualReviewPreviewPayloadDryRunProgressiveDisclosureReport
     groupViewBlockerCopyCoverageSum,
     groupViewRefusalCopyCoverageSum,
     groupViewCompatibleCaseCoverageSum,
-    groupViewBoundaryCoverageSum,
     expectedErrorCopyFamilyCount: 19,
     expectedBlockerCopyCount: 12,
     expectedRefusalCopyCount: 8,
     expectedCompatibleCaseCount: 1,
-    expectedBoundaryCoverageCount: 14,
     groupViewTotalsMatchGlobalCounts,
     actionsRefuseesRefusalCopies,
     compatibleCaseRowCount,
@@ -164817,7 +164819,7 @@ export function renderManualReviewPreviewPayloadDryRunProgressiveDisclosureRepor
   const rows = input.correctedGroupViews
     .map(
       (groupView) =>
-        `<tr><td>${escapeHtml(groupView.group)}</td><td>${groupView.totalCopies}</td><td>${groupView.errorCopies}</td><td>${groupView.blockerCopies}</td><td>${groupView.refusalCopies}</td><td>${groupView.compatibleCase}</td><td>${groupView.boundary}</td><td>${groupView.technicalRefsCollapsed ? "oui" : "non"}</td></tr>`,
+        `<tr><td>${escapeHtml(groupView.group)}</td><td>${groupView.totalCopies}</td><td>${groupView.errorCopies}</td><td>${groupView.blockerCopies}</td><td>${groupView.refusalCopies}</td><td>${groupView.compatibleCase}</td><td>${groupView.technicalRefsCollapsed ? "oui" : "non"}</td></tr>`,
     )
     .join("\n");
   return [
@@ -164827,7 +164829,7 @@ export function renderManualReviewPreviewPayloadDryRunProgressiveDisclosureRepor
     `<p class="guard">wordingReadabilityScore publie: ${input.wordingReadabilityScore}; seuil PASS ${input.wordingPassThreshold}; seuil PASS fort ${input.wordingPassStrongThreshold}; statut ${escapeHtml(input.wordingThresholdStatus)}.</p>`,
     '<section class="detail-card">',
     "<h3>Group Views corrigees</h3>",
-    "<table><thead><tr><th>Group</th><th>Total copies</th><th>Error copies</th><th>Blocker copies</th><th>Refusal copies</th><th>Compatible case</th><th>Boundary</th><th>Technical refs collapsed</th></tr></thead><tbody>",
+    "<table><thead><tr><th>Group</th><th>Total copies</th><th>Error copies</th><th>Blocker copies</th><th>Refusal copies</th><th>Compatible case</th><th>Technical refs collapsed</th></tr></thead><tbody>",
     rows,
     "</tbody></table>",
     "</section>",
@@ -164988,8 +164990,8 @@ function countMisleadingBaselineRows(
 ): number {
   return baseline9J.groupViews.filter(
     (groupView) =>
-      groupView.copyCount > 0 &&
-      groupView.errorCopyCount + groupView.blockerCopyCount + groupView.refusalCopyCount + groupView.compatibleCaseCount === 0,
+      groupView.copyCount !==
+      groupView.errorCopyCount + groupView.blockerCopyCount + groupView.refusalCopyCount + groupView.compatibleCaseCount,
   ).length;
 }
 
@@ -165029,7 +165031,15 @@ export function buildManualReviewPreviewPayloadDryRunProgressiveDisclosureReport
     : currentManualReviewPreviewPayloadDryRunErrorCopyProgressiveDisclosureWithoutPreviewActivation9JModel();
   if (baseline9J == null) throw new Error("9K requires the 9J progressive-disclosure baseline");
   if (baseline9J.status !== "PASS") throw new Error("9K requires a PASS 9J progressive-disclosure baseline");
-  const correctedGroupViews = buildCorrectedManualReviewPreviewPayloadDryRunProgressiveDisclosureGroupViews9K();
+  const correctedGroupViews = buildCorrectedManualReviewPreviewPayloadDryRunProgressiveDisclosureGroupViews9K(
+    baseline9J.groupViews,
+    baseline9J.technicalReferenceLevelCollapsed,
+  );
+  const reportingAudit = auditManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistency9K({
+    correctedGroupViews,
+    misleadingGroupViewRowsBefore9K: countMisleadingBaselineRows(baseline9J),
+    zeroCountGroupRowsBefore9K: countZeroBaselineRows(baseline9J),
+  });
   const productHtmlBefore9K = input.productHtmlBefore9K ?? baseline9J.productHtmlAfter9J;
   const exportHtmlBefore9K = input.exportHtmlBefore9K ?? baseline9J.exportHtmlAfter9J;
   const exportReportingConsistencySectionHtml = renderManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyExport9K({
@@ -165056,8 +165066,8 @@ export function buildManualReviewPreviewPayloadDryRunProgressiveDisclosureReport
     wordingThresholdStatus: baseline9J.wordingThresholdStatus,
     exportReadTimeSecondsBefore9K: budgetAudit.exportReadTimeSecondsBefore9K,
     exportReadTimeSecondsAfter9K: budgetAudit.exportReadTimeSecondsAfter9K,
-    misleadingGroupViewRowsBefore9K: countMisleadingBaselineRows(baseline9J),
-    misleadingGroupViewRowsAfter9K: 0,
+    misleadingGroupViewRowsBefore9K: reportingAudit.misleadingGroupViewRowsBefore9K,
+    misleadingGroupViewRowsAfter9K: reportingAudit.misleadingGroupViewRowsAfter9K,
   };
   const productHtmlAfter9K = insertManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyProduct9K(
     productHtmlBefore9K,
@@ -165065,11 +165075,6 @@ export function buildManualReviewPreviewPayloadDryRunProgressiveDisclosureReport
   );
   const productReportingConsistencySectionHtml =
     renderManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistencyProduct9K(productRenderingInput);
-  const reportingAudit = auditManualReviewPreviewPayloadDryRunProgressiveDisclosureReportingConsistency9K({
-    correctedGroupViews,
-    misleadingGroupViewRowsBefore9K: countMisleadingBaselineRows(baseline9J),
-    zeroCountGroupRowsBefore9K: countZeroBaselineRows(baseline9J),
-  });
   const wordingAudit = auditManualReviewPreviewPayloadDryRunProgressiveDisclosureWordingPublication9K({
     productHtml: productHtmlAfter9K,
     exportHtml: exportHtmlAfter9K,
@@ -165187,7 +165192,7 @@ export function renderManualReviewPreviewPayloadDryRunProgressiveDisclosureRepor
     "",
     "## Corrected Group Views",
     ...table([
-      ["Group", "Total copies", "Error copies", "Blocker copies", "Refusal copies", "Compatible case", "Boundary", "Technical refs collapsed"],
+      ["Group", "Total copies", "Error copies", "Blocker copies", "Refusal copies", "Compatible case", "Technical refs collapsed"],
       ...model.correctedGroupViews.map((groupView) => [
         groupView.group,
         String(groupView.totalCopies),
@@ -165195,7 +165200,6 @@ export function renderManualReviewPreviewPayloadDryRunProgressiveDisclosureRepor
         String(groupView.blockerCopies),
         String(groupView.refusalCopies),
         String(groupView.compatibleCase),
-        String(groupView.boundary),
         bool(groupView.technicalRefsCollapsed),
       ]),
     ]),
@@ -165205,7 +165209,7 @@ export function renderManualReviewPreviewPayloadDryRunProgressiveDisclosureRepor
       ["Metric", "Before 9K", "After 9K"],
       ["misleading Group Views rows", String(model.misleadingGroupViewRowsBefore9K), String(model.misleadingGroupViewRowsAfter9K)],
       ["zero-count Group Views rows", String(model.zeroCountGroupRowsBefore9K), String(model.zeroCountGroupRowsAfter9K)],
-      ["group total copies", "misleading", String(model.groupViewTotalCopiesSum)],
+      ["group total copies", String(model.baseline9J.groupViews.reduce((sum, group) => sum + group.copyCount, 0)), String(model.groupViewTotalCopiesSum)],
       ["ungrouped/duplicated", "0/0", `${model.ungroupedCopyCountAfter9K}/${model.duplicatedCopyCountAfter9K}`],
     ]),
     "",
@@ -165273,7 +165277,7 @@ export function renderManualReviewPreviewPayloadDryRunProgressiveDisclosureRepor
     checkLine("wording thresholds correct", model.wordingPassThreshold === 90 && model.wordingPassStrongThreshold === 95 && model.wordingThresholdStatusCorrect, `${model.wordingPassThreshold}/${model.wordingPassStrongThreshold}/${model.wordingThresholdStatus}`),
     checkLine("Group Views corrected", model.groupViewsCorrected, bool(model.groupViewsCorrected)),
     checkLine("Group Views zero rows removed", model.zeroCountGroupRowsAfter9K === 0 && model.misleadingGroupViewRowsAfter9K === 0, `${model.zeroCountGroupRowsAfter9K}/${model.misleadingGroupViewRowsAfter9K}`),
-    checkLine("Group Views totals match global counts", model.groupViewTotalsMatchGlobalCounts, `${model.groupViewTotalCopiesSum}/${model.groupViewBlockerCopyCoverageSum}/${model.groupViewRefusalCopyCoverageSum}/${model.groupViewCompatibleCaseCoverageSum}/${model.groupViewBoundaryCoverageSum}`),
+    checkLine("Group Views totals match global counts", model.groupViewTotalsMatchGlobalCounts, `${model.groupViewTotalCopiesSum} total: ${model.groupViewErrorCopyCoverageSum}/${model.groupViewBlockerCopyCoverageSum}/${model.groupViewRefusalCopyCoverageSum}/${model.groupViewCompatibleCaseCoverageSum}`),
     checkLine("Actions refusees shows 8 refusals", model.actionsRefuseesRefusalCopies === 8, String(model.actionsRefuseesRefusalCopies)),
     checkLine("compatible case remains 1 and non accepted", model.compatibleCaseRowCount === 1 && model.compatibleCaseStillNotAccepted, `${model.compatibleCaseRowCount}/${bool(model.compatibleCaseStillNotAccepted)}`),
     checkLine("9H counts preserved", model.groupCountsPreservedFrom9H, `${model.groupedErrorCopyCountFrom9H}/${model.groupedBlockerCopyCountFrom9H}/${model.groupedRefusalCopyCountFrom9H}/${model.groupedCompatibleCaseCountFrom9H}`),
@@ -165333,18 +165337,21 @@ test("Sprint 9K publishes wording score and repairs Group Views reporting", () =
   assert.equal(model.disclosureLevelCount, 3);
   assert.equal(model.disclosureGroupCount, 5);
   assert.equal(model.groupViewCount, 5);
-  assert.ok(model.misleadingGroupViewRowsBefore9K > 0);
-  assert.ok(model.zeroCountGroupRowsBefore9K > 0);
+  assert.equal(model.misleadingGroupViewRowsBefore9K, 0);
+  assert.equal(model.zeroCountGroupRowsBefore9K, 0);
   assert.equal(model.misleadingGroupViewRowsAfter9K, 0);
   assert.equal(model.zeroCountGroupRowsAfter9K, 0);
   assert.equal(model.groupViewsCorrected, true);
   assert.equal(model.groupViewTotalsMatchGlobalCounts, true);
-  assert.equal(model.groupViewTotalCopiesSum, 19);
+  assert.equal(model.groupViewTotalCopiesSum, 40);
   assert.equal(model.groupViewErrorCopyCoverageSum, 19);
   assert.equal(model.groupViewBlockerCopyCoverageSum, 12);
   assert.equal(model.groupViewRefusalCopyCoverageSum, 8);
   assert.equal(model.groupViewCompatibleCaseCoverageSum, 1);
-  assert.equal(model.groupViewBoundaryCoverageSum, 14);
+  assert.deepEqual(
+    model.correctedGroupViews.map((row) => [row.totalCopies, row.errorCopies, row.blockerCopies, row.refusalCopies, row.compatibleCase]),
+    [[2, 0, 1, 0, 1], [10, 6, 4, 0, 0], [7, 6, 1, 0, 0], [13, 7, 6, 0, 0], [8, 0, 0, 8, 0]],
+  );
   assert.equal(model.actionsRefuseesRefusalCopies, 8);
   assert.equal(model.compatibleCaseRowCount, 1);
   assert.equal(model.ungroupedCopyCountAfter9K, 0);

@@ -49,7 +49,7 @@ export function renderManualReviewPreviewPayloadDryRunProgressiveDisclosureRepor
   const rows = input.correctedGroupViews
     .map(
       (groupView) =>
-        `<tr><td>${escapeHtml(groupView.group)}</td><td>${groupView.totalCopies}</td><td>${groupView.errorCopies}</td><td>${groupView.blockerCopies}</td><td>${groupView.refusalCopies}</td><td>${groupView.compatibleCase}</td><td>${groupView.boundary}</td><td>${groupView.technicalRefsCollapsed ? "oui" : "non"}</td></tr>`,
+        `<tr><td>${escapeHtml(groupView.group)}</td><td>${groupView.totalCopies}</td><td>${groupView.errorCopies}</td><td>${groupView.blockerCopies}</td><td>${groupView.refusalCopies}</td><td>${groupView.compatibleCase}</td><td>${groupView.technicalRefsCollapsed ? "oui" : "non"}</td></tr>`,
     )
     .join("\n");
   return [
@@ -59,7 +59,7 @@ export function renderManualReviewPreviewPayloadDryRunProgressiveDisclosureRepor
     `<p class="guard">wordingReadabilityScore publie: ${input.wordingReadabilityScore}; seuil PASS ${input.wordingPassThreshold}; seuil PASS fort ${input.wordingPassStrongThreshold}; statut ${escapeHtml(input.wordingThresholdStatus)}.</p>`,
     '<section class="detail-card">',
     "<h3>Group Views corrigees</h3>",
-    "<table><thead><tr><th>Group</th><th>Total copies</th><th>Error copies</th><th>Blocker copies</th><th>Refusal copies</th><th>Compatible case</th><th>Boundary</th><th>Technical refs collapsed</th></tr></thead><tbody>",
+    "<table><thead><tr><th>Group</th><th>Total copies</th><th>Error copies</th><th>Blocker copies</th><th>Refusal copies</th><th>Compatible case</th><th>Technical refs collapsed</th></tr></thead><tbody>",
     rows,
     "</tbody></table>",
     "</section>",
